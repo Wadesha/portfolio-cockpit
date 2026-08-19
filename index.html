@@ -157,7 +157,7 @@
 <div class="chart-strip">
   <div class="cs-h">
     <span class="cs-title">净值曲线</span>
-    <span class="legend"><span><i class="dot" style="background:var(--blue)"></i>组合</span><span><i class="dot" style="background:var(--dim)"></i>基准</span></span>
+    <span class="legend"><span><i class="dot" style="background:var(--blue)"></i>组合净值 = 总资产 ÷ 初始本金（起点 1.0000）</span></span>
     <span class="hint" id="chartVal"></span>
   </div>
   <div id="chart"></div>
@@ -253,7 +253,7 @@ const state = {
     { enabled:false, cond:'创业板 放量破2200', act:'成长精选 → 加仓5%', status:'已停用',
       exec:{ acct:'成长精选组合', asset:'创业板指', action:'加仓', amt:5, unit:'%' } },
   ],
-  log: [], nav: [], baseNav: [],
+  log: [], nav: [],
   note: '组合基调：价值 + 红利的哑铃结构为主，成长保留核心仓位，债券久期中配。\n判断：经济温和复苏后半段，估值分位中性偏高，流动性维持宽松。据此「高股息防御 + 科技成长进攻」，用下拉长端久期对冲利率波动，把回撤控制交给 if-then 规则，减少主观情绪干扰。\n今日：① 蓝筹与银行红利逢低分批吸纳；② 成长兑现部分浮盈；③ 债券等收益率上行后的配置窗口。',
 };
 
@@ -349,10 +349,7 @@ function recomputePortfolio(){
 }
 function appendNav(total){
   state.nav.push(+(total/state.portfolioBase).toFixed(5));
-  if(state.nav.length>60) state.nav.shift();
-  const last = state.baseNav.length?state.baseNav[state.baseNav.length-1]:0.98;
-  state.baseNav.push(+(last+0.0008).toFixed(5));
-  if(state.baseNav.length>60) state.baseNav.shift();
+  if(state.nav.length>180) state.nav.shift();
   calcDrawdown(); calcVol();
 }
 function calcDrawdown(){
@@ -445,23 +442,27 @@ function renderAccounts(){
   }).join('');
 }
 function buildChart(){
-  const net=state.nav, base=state.baseNav;
-  const W=1000,H=64,pad=2;
-  const all=net.concat(base);
-  const mx=Math.max(...all), mn=Math.min(...all);
+  const net=state.nav;
+  const W=1000,H=64,pad=4;
+  let mn=Math.min(...net, 1.0), mx=Math.max(...net, 1.0);
+  const span=(mx-mn)||0.001;
+  mn-=span*0.15; mx+=span*0.15;
   const X=i=>pad+i*(W-2*pad)/Math.max(1,net.length-1);
-  const Y=v=>pad+(mx-v)/((mx-mn)||1)*(H-2*pad);
+  const Y=v=>pad+(mx-v)/(mx-mn)*(H-2*pad);
   const line=arr=>arr.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
-  const area=`${line(net)} L ${X(net.length-1).toFixed(1)} ${H} L ${X(0).toFixed(1)} ${H} Z`;
-  document.getElementById('chart').innerHTML = net.length
-    ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:64px">
-        <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".30"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
-        <path d="${area}" fill="url(#g1)"/>
-        <path d="${line(base)}" fill="none" stroke="#4b5563" stroke-width="1.2" stroke-dasharray="3 3"/>
-        <path d="${line(net)}" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
-      </svg>`
-    : '<div class="dim">成本不足</div>';
-  document.getElementById('chartVal').textContent = `组合 ${(net[net.length-1]||1).toFixed(4)} · 基准 ${(base[base.length-1]||0).toFixed(4)}`;
+  const x0=X(0).toFixed(1), x1=X(net.length-1).toFixed(1);
+  const yBase=Y(1.0).toFixed(1);
+  const area=net.length>1 ? `${line(net)} L ${x1} ${H} L ${x0} ${H} Z` : '';
+  const dot=net.length>1 ? '' : `<circle cx="${X(0).toFixed(1)}" cy="${Y(net[0]).toFixed(1)}" r="3" fill="#3b82f6"/>`;
+  document.getElementById('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:64px">
+      <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".30"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
+      <line x1="${x0}" y1="${yBase}" x2="${x1}" y2="${yBase}" stroke="#2a3543" stroke-width="1" stroke-dasharray="3 3"/>
+      ${area?`<path d="${area}" fill="url(#g1)"/>`:''}
+      <path d="${line(net)}" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+      ${dot}
+    </svg>`;
+  const cur=net[net.length-1];
+  document.getElementById('chartVal').textContent = `净值 ${cur.toFixed(4)} · 浮动盈亏 ${((cur-1)*100).toFixed(2)}%`;
 }
 function renderOps(){
   const g=document.getElementById('opsGrid');
@@ -589,13 +590,7 @@ state.accounts.forEach(a=>{
 state.portfolioBase = r1(state.accounts.reduce((s,a)=>s+a.base,0));
 const total0 = state.accounts.reduce((s,a)=>s+aumOf(a),0);
 const nav0 = total0/state.portfolioBase;
-for(let i=0;i<30;i++){
-  const t=i/29;
-  state.nav.push(+((nav0-0.038)+0.038*t+(Math.random()*0.003-0.0015)).toFixed(5));
-  state.baseNav.push(+(0.935+(0.985-0.935)*t+(Math.random()*0.002-0.001)).toFixed(5));
-}
-state.nav[state.nav.length-1]=+nav0.toFixed(5);
-state.baseNav[state.baseNav.length-1]=0.985;
+state.nav = [+nav0.toFixed(5)];
 
 jitterMarket();
 recomputePortfolio();
