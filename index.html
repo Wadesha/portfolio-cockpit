@@ -47,12 +47,7 @@
   .kpi .k .s{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   /* ===== 主区 ===== */
-  .chart-strip{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 8px;margin-bottom:6px}
-  .chart-strip .cs-h{display:flex;align-items:center;gap:12px;font-size:10.5px}
   .cs-title{font-size:11px;font-weight:700;color:var(--tx)}
-  .chart-strip .legend{margin:0}
-  .chart-strip .hint{margin-left:auto;color:var(--dim)}
-  #chart{margin-top:3px}
   .acct-box{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 8px 7px;margin-bottom:6px}
   .acct-box .cs-h{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--mu);margin-bottom:4px}
   .acct-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
@@ -61,11 +56,6 @@
   .box-h h2{font-size:12px;font-weight:700}
   .box-h .hint{font-size:10.5px;color:var(--mu)}
   .box-b{padding:8px 10px;flex:1;min-width:0}
-  .legend{display:flex;gap:12px;font-size:10.5px;color:var(--mu);margin-bottom:4px}
-  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
-  #chart svg{display:block;width:100%}
-
-  .acct{display:flex;flex-direction:column;gap:3px}
   .acct-row{display:flex;flex-direction:column;gap:3px;background:var(--cell);border:1px solid var(--line);border-radius:5px;padding:3px 8px 4px}
   .acct-row .line1{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .acct-row .name{font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -152,16 +142,6 @@
 
 <!-- 指标条 -->
 <div class="kpi" id="kpi"></div>
-
-<!-- 净值曲线（全宽薄条） -->
-<div class="chart-strip">
-  <div class="cs-h">
-    <span class="cs-title">净值曲线</span>
-    <span class="legend"><span><i class="dot" style="background:var(--blue)"></i>组合净值 = 总资产 ÷ 初始本金（起点 1.0000）</span></span>
-    <span class="hint" id="chartVal"></span>
-  </div>
-  <div id="chart"></div>
-</div>
 
 <!-- 账户快照 -->
 <div class="acct-box">
@@ -396,7 +376,6 @@ function flashChanged(b){
     const ab=b.acct[i], nb=a.acct[i];
     if(ab && (ab.aum!==nb.aum || ab.pnl!==nb.pnl || ab.flow!==nb.flow)) flash('acct-'+i, nb.pnl>=ab.pnl);
   });
-  flash('chart', a.total>=(b.total||0));
 }
 function toast(main, flow){
   const box=document.getElementById('toast'), t=document.createElement('div');
@@ -440,29 +419,6 @@ function renderAccounts(){
       <div class="bar" title="${esc(tip)}">${bar}</div>
     </div>`;
   }).join('');
-}
-function buildChart(){
-  const net=state.nav;
-  const W=1000,H=64,pad=4;
-  let mn=Math.min(...net, 1.0), mx=Math.max(...net, 1.0);
-  const span=(mx-mn)||0.001;
-  mn-=span*0.15; mx+=span*0.15;
-  const X=i=>pad+i*(W-2*pad)/Math.max(1,net.length-1);
-  const Y=v=>pad+(mx-v)/(mx-mn)*(H-2*pad);
-  const line=arr=>arr.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
-  const x0=X(0).toFixed(1), x1=X(net.length-1).toFixed(1);
-  const yBase=Y(1.0).toFixed(1);
-  const area=net.length>1 ? `${line(net)} L ${x1} ${H} L ${x0} ${H} Z` : '';
-  const dot=net.length>1 ? '' : `<circle cx="${X(0).toFixed(1)}" cy="${Y(net[0]).toFixed(1)}" r="3" fill="#3b82f6"/>`;
-  document.getElementById('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:64px">
-      <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".30"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
-      <line x1="${x0}" y1="${yBase}" x2="${x1}" y2="${yBase}" stroke="#2a3543" stroke-width="1" stroke-dasharray="3 3"/>
-      ${area?`<path d="${area}" fill="url(#g1)"/>`:''}
-      <path d="${line(net)}" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
-      ${dot}
-    </svg>`;
-  const cur=net[net.length-1];
-  document.getElementById('chartVal').textContent = `净值 ${cur.toFixed(4)} · 浮动盈亏 ${((cur-1)*100).toFixed(2)}%`;
 }
 function renderOps(){
   const g=document.getElementById('opsGrid');
@@ -567,7 +523,7 @@ function refreshMarket(){
 
 function afterMutation(before){
   appendNav(recomputePortfolio());
-  renderMkt(); renderKpi(); renderAccounts(); buildChart(); renderOps(); renderRules(); renderLog();
+  renderMkt(); renderKpi(); renderAccounts(); renderOps(); renderRules(); renderLog();
   flashChanged(before);
 }
 
@@ -605,7 +561,7 @@ state.nav = (()=>{
 jitterMarket();
 recomputePortfolio();
 calcDrawdown(); calcVol();
-renderMkt(); renderKpi(); renderAccounts(); buildChart(); renderOps(); renderTemplates(); renderRules(); renderLog(); renderNote(); renderClock();
+renderMkt(); renderKpi(); renderAccounts(); renderOps(); renderTemplates(); renderRules(); renderLog(); renderNote(); renderClock();
 setInterval(renderClock, 1000);
 </script>
 </body>
