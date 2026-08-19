@@ -57,18 +57,16 @@
   .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
   #chart svg{display:block;width:100%}
 
-  .acct{display:flex;flex-direction:column;gap:4px}
-  .acct-row{display:grid;grid-template-columns:1fr auto;gap:3px 8px;background:var(--cell);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
-  .acct-row .n1{display:flex;align-items:center;gap:6px;min-width:0}
-  .acct-row .name{font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .acct-row .ty{font-size:10px;color:var(--dim);white-space:nowrap}
-  .acct-row .n2{text-align:right;white-space:nowrap}
-  .acct-row .aum{font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums}
-  .acct-row .pnl{font-size:11px}
-  .acct-row .bar{grid-column:1/-1;height:5px;background:#0a0f14;border-radius:4px;overflow:hidden;display:flex}
+  .acct{display:flex;flex-direction:column;gap:3px}
+  .acct-row{display:flex;flex-direction:column;gap:3px;background:var(--cell);border:1px solid var(--line);border-radius:5px;padding:3px 8px 4px}
+  .acct-row .line1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .acct-row .name{font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .acct-row .a-right{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+  .acct-row .aum{font-weight:700;font-size:11px;font-variant-numeric:tabular-nums}
+  .acct-row .pnl{font-size:10px}
+  .acct-row .flow{font-size:9.5px;font-weight:600}
+  .acct-row .bar{height:2.5px;background:#0a0f14;border-radius:3px;overflow:hidden;display:flex}
   .acct-row .bar i{display:block;height:100%}
-  .acct-row .foot{grid-column:1/-1;display:flex;justify-content:space-between;font-size:10px;color:var(--dim)}
-  .acct-row .flow{font-size:10.5px;font-weight:600}
 
   /* ===== 操作台 ===== */
   .ops{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
@@ -427,11 +425,13 @@ function renderAccounts(){
     const seg=[a.equity/total*100,a.bond/total*100,a.cash/total*100];
     const colors=['#3b82f6','#22d3ee','#2a3340'];
     const bar=seg.map((v,j)=>`<i style="width:${v.toFixed(1)}%;background:${colors[j]}"></i>`).join('');
+    const tip=`权益 ${(a.equity/total*100).toFixed(0)}% · 固收 ${(a.bond/total*100).toFixed(0)}% · 现金 ${(a.cash/total*100).toFixed(0)}%`;
     return `<div class="acct-row" id="acct-${i}">
-      <div class="n1"><span class="name">${esc(a.name)}</span><span class="ty">${esc(a.type)}</span></div>
-      <div class="n2"><div class="aum">${fmtMoney(aum)}</div><div class="pnl ${p>=0?'up':'down'}">${pnlText(p)}</div></div>
-      <div class="bar">${bar}</div>
-      <div class="foot"><span>权益 ${(a.equity/total*100).toFixed(0)}% · 固收 ${(a.bond/total*100).toFixed(0)}% · 现金 ${(a.cash/total*100).toFixed(0)}%</span><span class="flow ${a.flow>=0?'up':'down'}">今调仓 ${fmtSigned(a.flow)}</span></div>
+      <div class="line1">
+        <span class="name">${esc(shortAcct(a.name))}</span>
+        <span class="a-right"><span class="aum">${fmtMoney(aum)}</span><span class="pnl ${p>=0?'up':'down'}">${pnlText(p)}</span><span class="flow ${a.flow>=0?'up':'down'}">${fmtSigned(a.flow)}</span></span>
+      </div>
+      <div class="bar" title="${esc(tip)}">${bar}</div>
     </div>`;
   }).join('');
 }
