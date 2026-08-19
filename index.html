@@ -74,23 +74,21 @@
   .ops{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
   .ops .subrow{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
   .ops .lbl{font-size:10.5px;color:var(--mu);margin-bottom:5px;text-transform:uppercase;letter-spacing:1px}
-  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px}
-  .tile{background:var(--cell);border:1px solid var(--line);border-left:3px solid;border-radius:7px;padding:6px 8px;text-align:left;display:flex;flex-direction:column;gap:2px;transition:.1s}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:5px}
+  .tile{background:var(--cell);border:1px solid var(--line);border-left:2.5px solid;border-radius:6px;padding:4px 7px;text-align:left;display:flex;flex-direction:column;gap:1px;transition:.1s;position:relative}
   .tile:hover{transform:translateY(-1px);background:var(--panel2)}
   .tile:active{transform:translateY(0)}
   .tile.buy{border-left-color:var(--red)}
   .tile.sell{border-left-color:var(--green)}
   .tile.rebal{border-left-color:var(--blue)}
   .tile.done{opacity:.45;border-left-color:var(--dim)}
-  .tile .t-acct{font-size:10px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tile .t-main{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
-  .tile .t-main em{font-style:normal;font-size:10px;font-weight:600;padding:0 5px;border-radius:4px}
+  .tile .t-acct{font-size:9.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:12px}
+  .tile .t-main{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+  .tile .t-main em{font-style:normal;font-size:9.5px;font-weight:600;padding:0 4px;border-radius:3px}
   .em.buy{color:var(--red);background:rgba(248,81,73,.12)}
   .em.sell{color:var(--green);background:rgba(63,185,80,.12)}
   .em.rebal{color:var(--blue);background:rgba(59,130,246,.14)}
-  .tile .t-amt{font-size:11.5px;font-weight:600}
-  .tile .t-go{position:absolute;top:5px;right:6px;font-size:11px;color:var(--dim)}
-  .tile{position:relative}
+  .tile .t-go{position:absolute;top:3px;right:5px;font-size:10px;color:var(--dim)}
   .tile .t-go.ok{color:var(--green)}
 
   .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -264,6 +262,7 @@ function bucketLabel(b){ return b==='equity'?'权益':(b==='bond'?'固收':'现�
 function findAccount(n){ return state.accounts.find(a=>a.name===n); }
 function dirOf(a){ return (a==='减仓'||a==='清仓')?'sell':(a==='再平衡'?'rebal':'buy'); }
 function dirText(a){ return (a==='减仓'||a==='清仓')?'卖出':(a==='再平衡'?'调仓':'买入'); }
+function shortAcct(n){ return n.replace(/组合$/,''); }
 function fmtWan(x){ return (x>=0?'':'−')+Math.round(Math.abs(x)).toLocaleString('zh-CN')+'万'; }
 function fmtSigned(x){ return (x>=0?'+':'−')+Math.round(Math.abs(x)).toLocaleString('zh-CN')+'万'; }
 function fmtMoney(w){
@@ -460,9 +459,8 @@ function renderOps(){
     const dir=dirOf(o.action), done=o.status==='已执行';
     const tip=`${o.acct} · ${o.asset}\n风控：${o.risk||'—'}\n策略：${o.rationale||''}`;
     return `<button class="tile ${dir} ${done?'done':''}" ${done?'disabled':''} title="${esc(tip)}" onclick="execOp(${i})" style="cursor:${done?'default':'pointer'}">
-      <span class="t-acct">${esc(o.acct)}</span>
-      <span class="t-main">${esc(o.asset)} <em class="em ${dir}">${esc(o.action)}</em></span>
-      <span class="t-amt">${esc(targetLabel(o))}</span>
+      <span class="t-acct">${esc(shortAcct(o.acct))} · ${esc(o.asset)}</span>
+      <span class="t-main"><em class="em ${dir}">${esc(o.action)}</em><span class="amt">${esc(targetLabel(o))}</span></span>
       <span class="t-go ${done?'ok':''}">${done?'✓':'▶'}</span>
     </button>`;
   }).join('');
