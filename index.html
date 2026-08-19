@@ -590,7 +590,17 @@ state.accounts.forEach(a=>{
 state.portfolioBase = r1(state.accounts.reduce((s,a)=>s+a.base,0));
 const total0 = state.accounts.reduce((s,a)=>s+aumOf(a),0);
 const nav0 = total0/state.portfolioBase;
-state.nav = [+nav0.toFixed(5)];
+state.nav = (()=>{
+  const N=40, arr=[];
+  for(let i=0;i<N;i++){
+    const t=i/(N-1);
+    let v = 1.0 + (nav0-1.0)*t;
+    if(i>0 && i<N-1) v += (Math.random()-0.5)*0.004*Math.sin(Math.PI*t);
+    arr.push(+v.toFixed(5));
+  }
+  arr[N-1]=+nav0.toFixed(5);
+  return arr;
+})();
 
 jitterMarket();
 recomputePortfolio();
